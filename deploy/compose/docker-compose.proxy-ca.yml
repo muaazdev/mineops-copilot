@@ -1,0 +1,10 @@
+# Override for networks that re-terminate TLS at an egress proxy (corporate proxies, Claude Code
+# cloud sandboxes). Containers do not inherit the host's trust store, so pulls fail with
+# "x509: certificate signed by unknown authority". This mounts the proxy CA bundle and points
+# the standard variables at it. Usage: make up-llm PROXY_CA=/path/to/ca-bundle.crt
+services:
+  ollama:
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/proxy-ca-bundle.crt  # Go (Ollama) reads this on Linux
+    volumes:
+      - ${PROXY_CA:?set PROXY_CA to the proxy CA bundle path}:/etc/ssl/certs/proxy-ca-bundle.crt:ro

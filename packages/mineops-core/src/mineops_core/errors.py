@@ -71,3 +71,30 @@ class ForbiddenError(MineOpsError):
 class ConflictError(MineOpsError):
     code = "CONFLICT"
     http_status = 409
+
+
+class LLMError(MineOpsError):
+    code = "LLM_ERROR"
+    http_status = 502
+
+
+class LLMUnavailableError(LLMError):
+    code = "LLM_UNAVAILABLE"
+    http_status = 503
+
+
+class LLMTimeoutError(LLMError):
+    code = "LLM_TIMEOUT"
+    http_status = 504
+
+
+class LLMRateLimitedError(LLMError):
+    code = "LLM_RATE_LIMITED"
+    http_status = 429
+
+
+class LLMBadResponseError(LLMError):
+    """The model answered, but not in the shape asked for (bad JSON, invalid tool arguments)."""
+
+    code = "LLM_BAD_RESPONSE"
+    http_status = 502

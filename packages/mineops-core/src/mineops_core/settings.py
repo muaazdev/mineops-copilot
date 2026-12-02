@@ -64,6 +64,27 @@ class SearchSettings(BaseModel):
     chunk_overlap_tokens: int = Field(default=60, ge=0)
 
 
+class LLMSettings(BaseSettings):
+    """LLM provider selection (ADR-0008). Read from ``MINEOPS_LLM_*`` so switching provider is
+    an env-only change: MINEOPS_LLM_PROVIDER=vllm MINEOPS_LLM_BASE_URL=http://vllm:8000/v1 ..."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MINEOPS_LLM_", env_file=".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    provider: Literal["ollama", "vllm", "hosted"] = "ollama"
+    base_url: str | None = None  # None -> the provider adapter's default
+    model: str = "qwen3.5:2b"
+    api_key: SecretStr = SecretStr("")
+    timeout_s: float = Field(default=120.0, gt=0)
+    max_retries: int = Field(default=2, ge=0)
+    temperature: float = Field(default=0.2, ge=0, le=2)
+    max_tokens: int = Field(default=1024, ge=1)
+    # Qwen3.x "thinking" emits a long hidden reasoning trace first: minutes on CPU. Off by
+    # default; agents that need it can turn it on per call.
+    thinking: bool = False
+
+
 class MineOpsSettings(BaseSettings):
     """Base settings; services subclass and add their own sections.
 
@@ -83,6 +104,7 @@ class MineOpsSettings(BaseSettings):
     db: DbSettings = DbSettings()
     log: LogSettings = LogSettings()
     search: SearchSettings = SearchSettings()
+    llm: LLMSettings = Field(default_factory=LLMSettings)
 
 
 @lru_cache(maxsize=1)
