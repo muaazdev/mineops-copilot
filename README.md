@@ -47,3 +47,14 @@ make eval-retrieval    # BM25 / dense / hybrid / hybrid+rerank -> eval/results/r
 
 First use downloads `BAAI/bge-m3` and `BAAI/bge-reranker-v2-m3` (~4.4 GB, pinned revisions).
 Results and analysis: [`eval/results/retrieval.md`](eval/results/retrieval.md).
+
+### Local LLM (M3)
+
+```bash
+make llm-pull          # Ollama (CPU) + the model in MINEOPS_LLM_MODEL (qwen3.5:2b, ~2.7 GB)
+make llm-smoke         # EN + AR chat, a tool call, streaming; prints latency and tokens
+```
+
+Switch provider with env vars only (`MINEOPS_LLM_PROVIDER=ollama|vllm|hosted`, `MINEOPS_LLM_BASE_URL`,
+`MINEOPS_LLM_MODEL`). Behind a TLS-intercepting proxy add `PROXY_CA=/path/to/ca.crt` to `make llm-pull`.
+vLLM concepts and sizing: [`docs/gpu/vllm-notes.md`](docs/gpu/vllm-notes.md).

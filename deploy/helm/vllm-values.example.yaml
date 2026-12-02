@@ -1,0 +1,43 @@
+# vLLM serving values: shape only (M3). The chart/templates that consume this arrive in M9;
+# GPU node pools on GKE are cost-gated (CLAUDE.md rule 3). Reasoning: docs/gpu/vllm-notes.md.
+vllm:
+  enabled: false # local default is Ollama; enable on clusters with a GPU node pool
+  image:
+    repository: vllm/vllm-openai
+    tag: "" # pin the exact version at M11/M9 after the compatibility check
+  model:
+    id: Qwen/Qwen3.5-4B
+    revision: "" # pin the HF commit; air-gapped: serve from the internal model registry mirror
+    servedName: qwen3.5:4b # == MINEOPS_LLM_MODEL, so the client switch stays env-only
+  args:
+    maxModelLen: 16384 # RAG prompts ~5k tokens; don't reserve KV for 262k
+    gpuMemoryUtilization: 0.90
+    dtype: bfloat16 # "half" on T4/V100 (no bf16)
+    enablePrefixCaching: true # shared system prompt + tool schemas on every request
+    enableChunkedPrefill: true # long RAG prefills must not stall other streams
+    enableAutoToolChoice: true
+    toolCallParser: "" # must match the chat template; verify for Qwen3.5 at M11
+    tensorParallelSize: 1 # 4B fits one GPU: scale with replicas, not TP
+    quantization: "" # e.g. awq / fp8 after an eval pass (Arabic quality)
+  resources:
+    limits:
+      nvidia.com/gpu: 1
+  nodeSelector:
+    cloud.google.com/gke-accelerator: nvidia-l4
+  tolerations:
+    - key: nvidia.com/gpu
+      operator: Exists
+      effect: NoSchedule
+  probes:
+    readinessPath: /health # vLLM's OpenAI server health endpoint
+    startupTimeoutSeconds: 600 # weight download + CUDA graph capture
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 2
+    # M9: scale on queue depth (vllm:num_requests_waiting) via custom metrics, not CPU.
+agentService:
+  env:
+    MINEOPS_LLM_PROVIDER: vllm
+    MINEOPS_LLM_BASE_URL: http://mineops-vllm:8000/v1
+    MINEOPS_LLM_MODEL: qwen3.5:4b
