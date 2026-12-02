@@ -27,10 +27,10 @@
 7. K8s-ready config shape for vLLM (values only; manifests in M9).
 
 ## Done checklist
-- [ ] Agents-to-be can switch provider via env only
-- [ ] Ollama smoke passes locally; unit tests use the fake server
-- [ ] Colab benchmark executed (if approved) and results in `docs/gpu/vllm-notes.md`
-- [ ] `docs/interview/M03.md` (continuous batching, PagedAttention, KV cache math, quantization, OpenAI-compatible abstraction; sovereign note: air-gapped model registry/weights)
+- [x] Agents-to-be can switch provider via env only
+- [x] Ollama smoke passes locally; unit tests use the fake server
+- [x] ~~Colab benchmark executed (if approved) and results in `docs/gpu/vllm-notes.md`~~ (deferred to M11 by the 2026-10-20 scope change; vllm-notes.md is written as a conceptual and config doc)
+- [x] `docs/interview/M03.md` (continuous batching, PagedAttention, KV cache math, quantization, OpenAI-compatible abstraction; sovereign note: air-gapped model registry/weights)
 
 ## Notes (implementation, 2026-12-02)
 
@@ -69,6 +69,15 @@
 | Thinking off vs on (one-line answer) | 3 vs 194 completion tokens, 4.1 s vs 10.7 s |
 
 The 2B model's Arabic is fluent but shallow: it explained energy isolation as preventing equipment faults rather than injury. Use 4B or a vLLM-served model for real answers.
+
+### Verification (2026-12-02)
+Fresh clone in a fresh container:
+- `make setup` 52 s, `make up` 13 s, `make migrate` 2 s, `make seed SCALE=small` 2 s.
+- `make lint` clean, `make test` 113 passed.
+- `make llm-pull PROXY_CA=...` 49 s.
+- `make llm-smoke`: all 5 checks pass.
+
+The first smoke request took 94.6 s, because Ollama loads the 2.7 GB model from disk on first use after a pull. Warm requests take 2.7–3.5 s, with TTFT 440 ms and 16.8 tok/s. In services, warm the model at startup and keep `OLLAMA_KEEP_ALIVE` long.
 
 ### Not done here
 - **Hosted provider, live:** the adapter is unit-tested against the fake server, but a real call needs an API key and spends tokens, so it waits for the owner's approval.
