@@ -2,11 +2,14 @@ SHELL := /bin/bash
 SEED ?= 42
 SCALE ?= medium
 # RESTRICTED=1 adds an override for hosts that forbid raising rlimits (see the file header).
-COMPOSE_FILES := -f deploy/compose/docker-compose.yml $(if $(RESTRICTED),-f deploy/compose/docker-compose.restricted.yml)
-COMPOSE := docker compose --env-file .env $(COMPOSE_FILES)
+# PROXY_CA=/path/ca.crt adds the CA of a TLS-intercepting egress proxy to containers that download.
+COMPOSE_FILES := -f deploy/compose/docker-compose.yml $(if $(RESTRICTED),-f deploy/compose/docker-compose.restricted.yml) $(if $(PROXY_CA),-f deploy/compose/docker-compose.proxy-ca.yml)
+COMPOSE := PROXY_CA=$(PROXY_CA) docker compose --env-file .env $(COMPOSE_FILES)
 GEN_DIR := data/generated
 
-.PHONY: setup env up up-all down migrate seed corpus ingest eval-retrieval lint test fmt
+LLM_MODEL ?= $(shell grep -E '^MINEOPS_LLM_MODEL=' .env 2>/dev/null | cut -d= -f2)
+
+.PHONY: setup env up up-all up-llm llm-pull llm-smoke down migrate seed corpus ingest eval-retrieval lint test fmt
 
 env:
 	@test -f .env || { cp .env.example .env; echo "created .env from .env.example"; }
@@ -22,8 +25,17 @@ up: env
 up-all: env
 	$(COMPOSE) --profile core --profile search up -d --wait
 
+up-llm: env
+	$(COMPOSE) --profile llm up -d --wait
+
+llm-pull: up-llm
+	$(COMPOSE) exec ollama ollama pull $(LLM_MODEL)
+
+llm-smoke:
+	uv run python scripts/llm_smoke.py
+
 down:
-	$(COMPOSE) --profile core --profile search --profile dashboards down
+	$(COMPOSE) --profile core --profile search --profile dashboards --profile llm down
 
 migrate:
 	uv run alembic -c packages/mineops-data/alembic.ini upgrade head
