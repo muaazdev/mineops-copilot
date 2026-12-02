@@ -202,7 +202,7 @@ def test_prompts_are_not_logged(srv: FakeLLMServer, caplog: pytest.LogCaptureFix
     with caplog.at_level(logging.DEBUG, logger="mineops_core.llm.client"):
         client(srv).chat([Message.user("SECRET-PROMPT-TEXT")])
     rec = next(r for r in caplog.records if r.getMessage() == "llm call")
-    assert getattr(rec, "completion_tokens") == 7
+    assert rec.__dict__["completion_tokens"] == 7
     assert "SECRET-PROMPT-TEXT" not in str(rec.__dict__)
 
 

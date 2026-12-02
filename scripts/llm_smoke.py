@@ -70,7 +70,7 @@ def main() -> int:
         call is not None
         and call.name == KPI_TOOL.name
         and call.arguments.get("site_code") == "WSP",
-        f"{r.latency_ms:.0f} ms | {call.name if call else None}({json.dumps(call.arguments) if call else ''})",
+        f"{r.latency_ms:.0f} ms | {call.name}({json.dumps(call.arguments)})" if call else "no call",
     )
     if call:
         msgs += [
